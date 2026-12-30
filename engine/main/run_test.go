@@ -69,3 +69,32 @@ a.set(0, -1)`, hour(12))
 		}
 	}
 }
+
+// Gold's day opens at 17:00 in New York: 22:00 UTC in winter, 21:00 in summer.
+func TestSessionDay(t *testing.T) {
+	q := hour(0)
+	q.Zone = "America/New_York"
+	for _, h := range []float64{1793008800, 1795730400, 1795744800} { // 26 Oct 10:00, 26 Nov 22:00, 27 Nov 02:00 UTC
+		q.Bars = append(q.Bars, []float64{h * 1000, 1, 1, 1, 1, 1})
+	}
+	got := plots(t, `//@version=6
+indicator("a")
+plot(time("240") / 1000)
+plot(time("D") / 1000)
+plot(time("W") / 1000)
+plot(time("M") / 1000)
+plot(hour)`, q)
+	for i, w := range [][]float64{
+		{1793005200, 1795730400, 1795744800}, // the 4h bars TradingView shows for OANDA:XAUUSD
+		{1792962000, 1795730400, 1795730400}, // 25 Oct 21:00, 26 Nov 22:00
+		{1792962000, 1795384800, 1795384800}, // Sundays, 25 Oct 21:00 and 22 Nov 22:00
+		{1790802000, 1793480400, 1793480400}, // 30 Sep and 31 Oct, 21:00
+		{6, 17, 21},
+	} {
+		for j, v := range w {
+			if *got[i][j] != v {
+				t.Errorf("plot %d, bar %d: %v, want %v", i, j, *got[i][j], v)
+			}
+		}
+	}
+}

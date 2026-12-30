@@ -79,6 +79,7 @@ func (b bars) market() []market.Bar {
 }
 
 type request struct {
+	Zone       string
 	Bars       bars
 	Ticker     string
 	Period     string // as Pine writes it
@@ -179,6 +180,13 @@ func run(src string, req []byte) (out answer) {
 			}
 			return nil, pine.ErrSecurityPending
 		}}
+	if q.Zone != "" { // ngày giao dịch bắt đầu lúc 17:00 ở múi giờ này
+		loc, err := time.LoadLocation(q.Zone)
+		if err != nil {
+			return answer{Error: err.Error(), Kind: "run"}
+		}
+		env.Loc, env.DayOf = loc, func(t int64) int64 { return pine.SessionDay(t, loc) }
+	}
 	m := s.Run(nil, q.Bars.market(), inputs, 0, env)
 	if len(out.Need) > 0 {
 		return out

@@ -32,7 +32,7 @@ function bao(s) {
 }
 
 const S = {
-  ma: 'XAUUSDT', k: '15', kieu: 'candle_solid', sang: false, mui: 'Asia/Ho_Chi_Minh', log: false, soNen: 5000, kl: true,
+  ma: 'XAUUSD', k: '15', kieu: 'candle_solid', sang: false, mui: 'Asia/Ho_Chi_Minh', log: false, soNen: 5000, kl: true,
   cham: 'normal', giu: false, code: null, moCode: false, ...doc('dat', {}),
 };
 const luuS = () => luu('dat', S);
@@ -153,7 +153,7 @@ async function moNen({ giuMoc } = {}) {
   if (luot !== luotMo) return;
   tatCa = nen;
   if (tua && !tua.chon) { // giữ đúng thời điểm đang tua khi đổi khung
-    let n = tatCa.findIndex((b) => cuoiKy(b[0], k) > tua.den);
+    let n = tatCa.findIndex((b) => cuoiKy(b[0], k, S.ma) > tua.den);
     n = n < 0 ? tatCa.length : n;
     if (n < 2) { bao('Khung này chưa có nến ở thời điểm đang tua, đã thoát tua lại.'); thoatTua(false); } else tua.n = n;
   }
@@ -195,19 +195,19 @@ const goi = (code, req, choToi = req.Bars.length > 20000 ? 180 : 40) => (hang = 
 
 async function tinh(cb) {
   const k = khungCua(S.k), n = soHien(), dau = Math.max(0, n - S.soNen), nen = tatCa.slice(dau, n);
-  const req = { Bars: nen, Ticker: S.ma, Period: k.ma, IntervalMs: k.ms, Tick: 10 ** -dp(), Inputs: cb.nhap || {}, Feeds: {}, Missing: {} };
-  const het = n && cuoiKy(tatCa[n - 1][0], k), tu = nen[0]?.[0];
+  const req = { Bars: nen, Ticker: S.ma, Period: k.ma, IntervalMs: k.ms, Tick: 10 ** -dp(), Inputs: cb.nhap || {}, Zone: MA[S.ma].ny ? 'America/New_York' : '', Feeds: {}, Missing: {} };
+  const het = n && cuoiKy(tatCa[n - 1][0], k, S.ma), tu = nen[0]?.[0];
   for (let v = 0; v < 8; v++) {
     const kq = await goi(cb.code, req);
     kq.Error = kq.Error?.replace(/^OpenBar does not know the function (.+)$/, 'Web chưa hỗ trợ hàm $1').replace(/OpenBar/g, 'Web');
     if (!kq.Need?.length) return { kq, lech: dau, t0: tu };
     for (const f of kq.Need) {
       const [ma, tf] = [f.slice(0, f.lastIndexOf(' ')), f.slice(f.lastIndexOf(' ') + 1)];
-      const kk = khungCua(tf.replace(/^1(?=[DWM]$)/, '')), m = MA[ma] ? ma : /XAU/.test(ma) ? 'XAUUSDT' : /BTC/.test(ma) ? 'BTCUSDT' : /ETH/.test(ma) ? 'ETHUSDT' : '';
+      const kk = khungCua(tf.replace(/^1(?=[DWM]$)/, '')), m = MA[ma] ? ma : /XAU/.test(ma) ? 'XAUUSD' : /BTC/.test(ma) ? 'BTCUSDT' : /ETH/.test(ma) ? 'ETHUSDT' : '';
       try {
         if (!kk || !coKhung(m, kk)) throw 0;
         // Không đưa nến ở tương lai của thời điểm đang tua.
-        req.Feeds[f] = (await layNen(m, kk)).filter((b) => b[0] >= tu - 400 * kk.ms && cuoiKy(b[0], kk) <= het);
+        req.Feeds[f] = (await layNen(m, kk)).filter((b) => b[0] >= tu - 400 * kk.ms && cuoiKy(b[0], kk, m) <= het);
       } catch { req.Missing[f] = true; }
     }
   }
@@ -558,7 +558,7 @@ function chonMoc(n) {
   dungChay();
   dongViThe('đổi mốc tua', true);
   tua = { n: Math.max(30, Math.min(n, tatCa.length - 1)), tocDo: tc, chay: null };
-  tua.den = cuoiKy(tatCa[tua.n - 1][0], khungCua(S.k));
+  tua.den = cuoiKy(tatCa[tua.n - 1][0], khungCua(S.k), S.ma);
   $('chart').style.cursor = '';
   napLai();
   veTua();
@@ -576,12 +576,12 @@ function buoc(d) {
     if (tua.n <= 30) return;
     if (viThe && viThe.t >= tatCa[tua.n - 1][0]) { viThe = null; veViThe(); }
     tua.n--;
-    tua.den = cuoiKy(tatCa[tua.n - 1][0], khungCua(S.k));
+    tua.den = cuoiKy(tatCa[tua.n - 1][0], khungCua(S.k), S.ma);
     napLai();
   } else {
     if (tua.n >= tatCa.length) { dungChay(); bao('Đã tới nến cuối cùng.'); return; }
     const b = tatCa[tua.n++];
-    tua.den = cuoiKy(b[0], khungCua(S.k));
+    tua.den = cuoiKy(b[0], khungCua(S.k), S.ma);
     themNen?.(nenDoi(b));
     xetViThe(b);
     chayHet();
@@ -765,12 +765,12 @@ function hopMa() {
       e.stopPropagation();
       if (!confirm(`Xoá nến của ${ma} khỏi trình duyệt?`)) return;
       await xoaRieng(ma);
-      if (S.ma === ma) doiMa('XAUUSDT');
+      if (S.ma === ma) doiMa('XAUUSD');
       hopMa();
     } });
     return dong(ma, `${m.ten} · ${ngay(g[0], false)} đến ${ngay(g[1], false)}`, () => { $('hopThoai').close(); doiMa(ma); }, xoa || null);
   });
-  hop('Chọn mã', [...ds, el('p', { className: 'mo', textContent: 'Khung 1 và 3 phút có khoảng 5 tháng gần nhất, khung 5 đến 30 phút có khoảng 1 năm. File CSV xuất từ TradingView, MT4, MT5 đều đọc được và chỉ nằm trong trình duyệt của bạn.' })], [['Đưa file nến CSV vào', () => { $('fCSV').click(); }, true]]);
+  hop('Chọn mã', [...ds, el('p', { className: 'mo', textContent: 'XAUUSD là giá vàng giao ngay, khung 1 và 3 phút có 1 tháng, khung 5 phút trở lên có 1 năm, đến 27/11/2026. Các mã còn lại có khoảng 5 tháng ở khung 1 và 3 phút, 1 năm ở khung 5 đến 30 phút. File CSV xuất từ TradingView, MT4, MT5 đều đọc được và chỉ nằm trong trình duyệt của bạn.' })], [['Đưa file nến CSV vào', () => { $('fCSV').click(); }, true]]);
 }
 function hopChiBao() {
   const o = el('input', { className: 'o', placeholder: 'Tìm chỉ báo…', style: 'width:100%;margin-bottom:8px' }), ds = el('div');
@@ -818,7 +818,7 @@ function hopCaiDat() {
     el('h3', { textContent: 'Sao lưu' }), el('p', { className: 'mo', textContent: 'Hình vẽ, code và lệnh tập chỉ nằm trong trình duyệt này. Xoá dữ liệu trình duyệt là mất, nên thỉnh thoảng tải một bản về máy.' }),
     el('div', { className: 'hang' }, el('button', { className: 'nut chinh', textContent: 'Tải bản sao lưu', onclick: saoLuu }), el('button', { className: 'nut', textContent: 'Khôi phục từ file', onclick: khoiPhuc })),
     el('h3', { textContent: 'Phím tắt' }), el('p', { className: 'mo', textContent: 'Alt+T xu hướng, Alt+H ngang, Alt+V dọc, Alt+R hộp, Alt+F Fibonacci, Alt+L lệnh mua, Alt+S lệnh bán, Alt+C chữ, Alt+M thước, Delete xoá hình, Ctrl+Z hoàn tác, / mở chỉ báo, Shift+← → lùi và tới một nến khi tua.' }),
-    el('p', { className: 'mo' }, 'Dùng ', ...[['OpenBar', 'https://github.com/margbug01/OpenBar'], ['KLineChart', 'https://github.com/klinecharts/KLineChart']].flatMap(([t, h], i) => [i ? ' và ' : '', el('a', { href: h, target: '_blank', rel: 'noopener', textContent: t, style: 'color:var(--xanh)' })]), '. Nến từ kho công khai của Binance. Web này không liên quan tới TradingView.')]);
+    el('p', { className: 'mo' }, 'Dùng ', ...[['OpenBar', 'https://github.com/margbug01/OpenBar'], ['KLineChart', 'https://github.com/klinecharts/KLineChart']].flatMap(([t, h], i) => [i ? ' và ' : '', el('a', { href: h, target: '_blank', rel: 'noopener', textContent: t, style: 'color:var(--xanh)' })]), '. Nến XAUUSD dựng từ giá tick của Dukascopy, các mã khác từ kho công khai của Binance. Web này không liên quan tới TradingView.')]);
 }
 function taiVe(ten, noi, kieu = 'text/plain') {
   const u = URL.createObjectURL(new Blob([noi], { type: kieu }));
@@ -1065,6 +1065,7 @@ addEventListener('pagehide', () => { luuHinh.ngay?.(); luu('code', cacCode); });
 giaoDien();
 try {
   await moMucLuc();
+  if (!S.xauusd) { S.xauusd = true; if (S.ma === 'XAUUSDT') S.ma = 'XAUUSD'; } // chuyển người dùng cũ sang vàng giao ngay một lần
   if (!MA[S.ma]) S.ma = Object.keys(MA)[0];
   khoiTao();
   khoiLuong();

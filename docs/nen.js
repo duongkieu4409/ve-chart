@@ -49,22 +49,38 @@ async function docGoc(ma, goc) {
   return out;
 }
 
+// Vàng giao ngay: ngày giao dịch bắt đầu lúc 17:00 New York (22:00 UTC mùa đông, 21:00 mùa hè), giống TradingView.
+// Cộng thêm số giờ này thì mỗi ngày giao dịch thành đúng một ngày dương lịch.
+const namHe = new Map();
+function lechNY(t) {
+  const n = new Date(t).getUTCFullYear();
+  if (!namHe.has(n)) {
+    const cn = (th, thu) => { const d = new Date(Date.UTC(n, th, 1)).getUTCDay(); return Date.UTC(n, th, 1 + ((7 - d) % 7) + 7 * (thu - 1)); };
+    namHe.set(n, [cn(2, 2) + 7 * 60 * PHUT, cn(10, 1) + 6 * 60 * PHUT]); // giờ mùa hè: Chủ nhật thứ hai tháng 3 đến Chủ nhật đầu tháng 11
+  }
+  const [a, b] = namHe.get(n);
+  return (t >= a && t < b ? 3 : 2) * 60 * PHUT;
+}
+const veUTC = (w) => { const t = w - 2 * 60 * PHUT; return lechNY(t - 60 * PHUT) === 3 * 60 * PHUT ? t - 60 * PHUT : t; };
+
 // Đầu kỳ của nến khung k chứa giờ t (giờ UTC, tuần bắt đầu thứ Hai).
-export function dauKy(t, k) {
+export function dauKy(t, k, ma) {
+  if (MA[ma]?.ny && k.ms > 60 * PHUT) return veUTC(dauKy(t + lechNY(t), k));
   if (k.ma === 'M') { const d = new Date(t); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1); }
   if (k.ma === 'W') return t - ((t - 4 * 86400000) % k.ms); // 1/1/1970 là thứ Năm
   return t - (t % k.ms);
 }
-export const cuoiKy = (t, k) => {
+export const cuoiKy = (t, k, ma) => {
+  if (MA[ma]?.ny && k.ms > 60 * PHUT) return veUTC(cuoiKy(t + lechNY(t), k));
   if (k.ma === 'M') { const d = new Date(t); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); }
   return t + k.ms;
 };
 
-export function gop(nen, k) {
+export function gop(nen, k, ma) {
   const out = [];
   let cur = null;
   for (const b of nen) {
-    const t = dauKy(b[0], k);
+    const t = dauKy(b[0], k, ma);
     if (!cur || cur[0] !== t) out.push(cur = [t, b[1], b[2], b[3], b[4], b[5]]);
     else {
       if (b[2] > cur[2]) cur[2] = b[2];
@@ -91,7 +107,7 @@ export async function layNen(ma, k) {
       const g = ma + ' goc ' + k.goc;
       if (!kho.has(g)) kho.set(g, docGoc(ma, k.goc).catch((e) => { kho.delete(g); throw e; }));
       const nen = await kho.get(g);
-      return MS[k.goc] === k.ms ? nen : gop(nen, k);
+      return MS[k.goc] === k.ms ? nen : gop(nen, k, ma);
     })().catch((e) => { kho.delete(key); throw e; }));
   }
   return kho.get(key);

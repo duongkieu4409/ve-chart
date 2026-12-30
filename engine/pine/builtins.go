@@ -1395,10 +1395,45 @@ func inSession(at time.Time, spec string) bool {
 	return false
 }
 
+// SessionDay is when the trading day of a market that opens at 17:00 in loc,
+// as gold and currencies do in New York, begins.
+func SessionDay(t int64, loc *time.Location) int64 { return sessionPeriod(1, 'D', t, loc) }
+
+// sessionPeriod is periodOf for such a market: it reads the clock 7 hours on,
+// where each trading day is one calendar day.
+func sessionPeriod(n int, u byte, t int64, loc *time.Location) int64 {
+	const min, day = int64(60_000), int64(86_400_000)
+	at := time.UnixMilli(t).In(loc)
+	_, off := at.Zone()
+	w := t + int64(off)*1000 + 7*60*min
+	switch u {
+	case 0:
+		d := w / day * day
+		if span := int64(n) * min; span < day {
+			w = d + (w-d)/span*span
+		} else {
+			w = w / span * span
+		}
+	case 'D':
+		w = w / (int64(n) * day) * (int64(n) * day)
+	case 'W':
+		span := int64(n) * 7 * day
+		w = (w-4*day)/span*span + 4*day // 1970-01-05 was a Monday
+	case 'M':
+		c := time.UnixMilli(w).UTC()
+		w = time.Date(c.Year(), time.Month((int(c.Month())-1)/n*n+1), 1, 0, 0, 0, 0, time.UTC).UnixMilli()
+	}
+	c := time.UnixMilli(w - 7*60*min).UTC()
+	return time.Date(c.Year(), c.Month(), c.Day(), c.Hour(), c.Minute(), 0, 0, loc).UnixMilli()
+}
+
 func (m *Machine) periodOf(tf string, t int64) int64 {
 	n, u, ok := parseTF(tf)
 	if !ok {
 		return t
+	}
+	if m.env.DayOf != nil && u != 'S' {
+		return sessionPeriod(n, u, t, m.env.Loc)
 	}
 	at := time.UnixMilli(t).In(m.env.Loc)
 	switch u {

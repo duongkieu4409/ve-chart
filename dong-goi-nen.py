@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Gói nến tải từ data.binance.vision (thư mục chứa các file .zip) vào docs/nen.
+"""Gói nến vào docs/nen: file .zip của data.binance.vision, hoặc .csv <mã>-<khung>-<tên>.csv (giờ ms, mở, cao, thấp, đóng, khối lượng).
 Dùng: python3 dong-goi-nen.py <thư mục zip>"""
 import array, collections, glob, gzip, io, json, os, sys, zipfile
 from concurrent.futures import ProcessPoolExecutor
 
 IV = {"1m": 60000, "5m": 300000, "1h": 3600000}
-MA = {"XAUUSDT": ("Vàng (XAUUSDT)", 2, 3), "PAXGUSDT": ("Vàng dài hạn (PAXG)", 2, 3), "BTCUSDT": ("Bitcoin", 1, 1), "ETHUSDT": ("Ethereum", 2, 1)}
+MA = {"XAUUSD": ("Vàng giao ngay (XAUUSD)", 3, 0), "XAUUSDT": ("Vàng hợp đồng Binance (XAUUSDT)", 2, 3), "PAXGUSDT": ("Vàng dài hạn (PAXG)", 2, 3), "BTCUSDT": ("Bitcoin", 1, 1), "ETHUSDT": ("Ethereum", 2, 1)}
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs/nen")
 
 def goi(viec):
     (s, iv), files = viec
     d = {}
     for f in files:
-        with zipfile.ZipFile(f) as z:
-            for ln in io.TextIOWrapper(z.open(z.namelist()[0])):
+        with (open(f, "rb") if f.endswith(".csv") else (z := zipfile.ZipFile(f)).open(z.namelist()[0])) as r:
+            for ln in io.TextIOWrapper(r):
                 x = ln.split(",")
                 if not x[0].isdigit():
                     continue
@@ -45,12 +45,12 @@ def goi(viec):
 
 if __name__ == "__main__":
     nhom = collections.defaultdict(list)
-    for f in sorted(glob.glob(os.path.join(sys.argv[1], "*.zip"))):
+    for f in sorted(glob.glob(os.path.join(sys.argv[1], "*.zip")) + glob.glob(os.path.join(sys.argv[1], "*.csv"))):
         nhom[tuple(os.path.basename(f).split("-")[:2])].append(f)
     muc = {}
     with ProcessPoolExecutor(4) as ex:
         for s, iv, m in ex.map(goi, sorted(nhom.items())):
             ten, dp, vd = MA[s]
-            muc.setdefault(s, {"ten": ten, "dp": dp, "vd": vd, "goc": {}})["goc"][iv] = m
+            muc.setdefault(s, {"ten": ten, "dp": dp, "vd": vd, "goc": {}, **({"ny": True} if s == "XAUUSD" else {})})["goc"][iv] = m
     muc = {s: muc[s] for s in MA if s in muc}
     json.dump(muc, open(f"{out}/muc-luc.json", "w"), ensure_ascii=False, indent=1)

@@ -573,6 +573,9 @@ func IntervalKey(tf string) (string, bool) {
 // day of the month after, the others tfMillis on.
 func barEnd(t int64, tf string, env Env) int64 {
 	if n, unit, ok := parseTF(tf); ok && unit == 'M' {
+		if env.DayOf != nil { // opens the evening before the 1st
+			return time.UnixMilli(t).UTC().AddDate(0, 0, 3).AddDate(0, n, -3).UnixMilli()
+		}
 		return time.UnixMilli(t).UTC().AddDate(0, n, 0).UnixMilli()
 	}
 	return t + tfMillis(tf, env)
