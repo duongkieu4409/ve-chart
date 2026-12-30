@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vẽ Chart: luyện vẽ và thử code Pine</title>
+<meta name="description" content="Vẽ trên chart vàng và coin, dán code Pine để chạy thử, tua nến cũ để luyện.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23131722'/><path d='M10 7v18M22 5v18' stroke='%23fff' stroke-width='2'/><path d='M7 11h6v9H7z' fill='%23089981'/><path d='M19 9h6v9h-6z' fill='%23f23645'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="tren">
+  <button id="nutMa" class="nut dam" title="Đổi mã"></button>
+  <span class="vach"></span>
+  <div id="khung" class="hang" role="group" aria-label="Khung thời gian"></div>
+  <span class="vach"></span>
+  <select id="kieuNen" class="nut" title="Kiểu nến" aria-label="Kiểu nến">
+    <option value="candle_solid">Nến</option>
+    <option value="candle_stroke">Nến rỗng</option>
+    <option value="ohlc">Thanh giá</option>
+    <option value="area">Vùng</option>
+  </select>
+  <button id="nutChiBao" class="nut" title="Chỉ báo và chiến lược (phím /)"><svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 22h20M6 19v-5h4v5M12 19V9h4v10M18 19v-8h4v8M5 9l6-4 5 2 7-4"/></svg><span>Chỉ báo</span></button>
+  <button id="nutTua" class="nut" title="Tua lại nến cũ để luyện"><svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="m13 7-8 7 8 7zM23 7l-8 7 8 7z"/></svg><span>Tua lại</span></button>
+  <span class="vach"></span>
+  <button id="nutLui" class="nut vuong" title="Hoàn tác (Ctrl+Z)" aria-label="Hoàn tác"><svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M10 7 5 12l5 5M5 12h12a6 6 0 0 1 6 6v2"/></svg></button>
+  <button id="nutToi" class="nut vuong" title="Làm lại (Ctrl+Y)" aria-label="Làm lại"><svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="m18 7 5 5-5 5M23 12H11a6 6 0 0 0-6 6v2"/></svg></button>
+  <span class="gian"></span>
+  <button id="nutAnh" class="nut vuong" title="Tải ảnh chart" aria-label="Tải ảnh chart"><svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 9h5l2-3h6l2 3h5v13H4z"/><circle cx="14" cy="15" r="4"/></svg></button>
+  <button id="nutCaiDat" class="nut vuong" title="Cài đặt" aria-label="Cài đặt"><svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="m9 5-5 9 5 9h10l5-9-5-9z"/><circle cx="14" cy="14" r="3.5"/></svg></button>
+  <button id="nutCode" class="nut chinh" title="Mở ô viết code Pine">Code Pine</button>
+</header>
+<nav id="trai" aria-label="Công cụ vẽ"></nav>
+<main id="giua">
+  <div id="vungChart">
+    <div id="chart"></div>
+    <div id="lop"></div>
+    <div id="thanhHinh" hidden></div>
+    <div id="dangTai">Đang tải nến…</div>
+  </div>
+  <div id="thanhTua" hidden></div>
+  <footer id="duoi">
+    <button id="nutDenNgay" class="nut" title="Nhảy tới ngày (Alt+G)"><svg viewBox="0 0 28 28" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5 7h18v16H5zM5 12h18M10 4v5M18 4v5M9 17h8M14 14l3 3-3 3"/></svg><span>Đến ngày</span></button>
+    <button id="nutCuoi" class="nut">Nến mới nhất</button>
+    <span id="phamVi" class="mo"></span>
+    <span class="gian"></span>
+    <select id="mui" class="nut" title="Múi giờ" aria-label="Múi giờ"></select>
+    <button id="nutLog" class="nut" title="Trục giá theo phần trăm (log)">log</button>
+    <button id="nutKetQua" class="nut">Kết quả chiến lược</button>
+  </footer>
+  <section id="ketQua" hidden aria-label="Kết quả chiến lược"></section>
+</main>
+<aside id="phai" hidden aria-label="Ô viết code Pine">
+  <div id="keoPhai" title="Kéo để đổi cỡ"></div>
+  <div class="dau">
+    <select id="dsCode" class="nut dam" aria-label="Chọn code"></select>
+    <button id="cMoi" class="nut" title="Code mới">Mới</button>
+    <button id="cMo" class="nut" title="Mở file .pine trong máy (chọn nhiều file được)">Mở file</button>
+    <button id="cTai" class="nut" title="Tải code này về máy">Tải về</button>
+    <button id="cXoa" class="nut" title="Xoá code này">Xoá</button>
+    <span class="gian"></span>
+    <button id="cDong" class="nut vuong" aria-label="Đóng">×</button>
+  </div>
+  <div id="soan"><pre id="soDong" aria-hidden="true"></pre><div id="khungSoan"><pre id="toMau" aria-hidden="true"></pre><textarea id="oCode" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Code Pine"></textarea></div></div>
+  <div class="dau chan"><button id="cChay" class="nut chinh" title="Ctrl+Enter">Chạy trên chart</button><span id="cTrang" class="mo"></span></div>
+  <div id="nhatKy" role="log"></div>
+</aside>
+<dialog id="hopThoai"></dialog>
+<input type="file" id="fPine" accept=".pine,.txt" multiple hidden>
+<input type="file" id="fCSV" accept=".csv,.txt,.tsv" hidden>
+<div id="bao" role="status"></div>
+<script src="klinecharts.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
