@@ -864,7 +864,10 @@ function khoiPhuc() {
 
 // ---- Ô viết code ----
 const soan = taoSoan({ doi: (v) => { const c = codeNay(); if (c) { c.code = v; luuCode(); $('cTrang').textContent = ''; } }, chay: () => chayCode() });
-const luuCode = dem(() => luu('code', cacCode), 250);
+let codeDoi = false; // có sửa code mà chưa lưu
+const luuCodeNgay = () => { if (codeDoi) { luu('code', cacCode); codeDoi = false; } };
+const luuCodeSau = dem(luuCodeNgay, 250);
+const luuCode = () => { codeDoi = true; luuCodeSau(); };
 const codeNay = () => cacCode.find((c) => c.id === S.code);
 function moCode(v = true) {
   S.moCode = v;
@@ -955,7 +958,9 @@ $('dsCode').onchange = (e) => {
 // Web đang mở ở tab khác vừa đổi danh sách code: lấy theo, để tab này không ghi đè mất code mới.
 addEventListener('storage', (e) => {
   if (e.key !== 've-code' || !e.newValue) return;
-  cacCode = JSON.parse(e.newValue);
+  const moi = JSON.parse(e.newValue);
+  if (!moi.length && cacCode.length) { luu('code', cacCode); return; } // tab bản cũ ghi danh sách trống khi đóng
+  cacCode = moi;
   if (!$('phai').hidden && codeNay()) veCode();
 });
 $('fPine').onchange = async (e) => {
@@ -1080,7 +1085,7 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowRight') { e.preventDefault(); buoc(1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); buoc(-1); } else if (e.key === 'ArrowDown') { e.preventDefault(); chayTua(); }
   }
 });
-addEventListener('pagehide', () => { luuHinh.ngay?.(); luu('code', cacCode); });
+addEventListener('pagehide', () => { luuHinh.ngay?.(); luuCodeNgay(); });
 
 // ---- Bắt đầu ----
 giaoDien();
