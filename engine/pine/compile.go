@@ -106,6 +106,9 @@ type variable struct {
 	hasInputSrc bool
 	inputSrc    int
 	init        expr // immutable top-level expression, for request.security
+	// from is where init's names are looked up when it is a function's
+	// argument: the scope of the call.
+	from *scope
 }
 
 type scope struct {
@@ -143,6 +146,9 @@ type compiler struct {
 	outer   *scope
 	preRun  []func(*Machine)
 	inOuter map[string]bool
+	// up is the compiler of the script around, when that is itself a
+	// request.security's expression.
+	up *compiler
 }
 
 var versionRE = regexp.MustCompile(`//\s*@version\s*=\s*(\d+)`)
@@ -1382,7 +1388,11 @@ func (c *compiler) call(x *callX, sc *scope) (cx, error) {
 	}
 	b, ok := builtinFuncs[x.fn]
 	if !ok && c.version < 5 {
-		for _, pre := range []string{"ta.", "math.", "input.", "str."} {
+		pres := []string{"ta.", "math.", "input.", "str."}
+		if x.fn == "max" || x.fn == "min" { // not the all-time ta.max
+			pres = []string{"math."}
+		}
+		for _, pre := range pres {
 			if b, ok = builtinFuncs[pre+x.fn]; ok {
 				break
 			}
@@ -1403,6 +1413,10 @@ func (c *compiler) call(x *callX, sc *scope) (cx, error) {
 	args, err := c.args(x, b.params, sc)
 	if err != nil {
 		return cx{}, err
+	}
+	if x.fn == "na" && args[0].k == kStr { // a string that is na is kept as ""
+		s := args[0].s
+		return numX(func(m *Machine) float64 { return boolF(s(m) == "") }), nil
 	}
 	for i, p := range b.params { // plotshape(style = shape.circle): the shape's number
 		if enumParams[p] {
@@ -1571,7 +1585,11 @@ func (c *compiler) inline(f *funcS, x *callX, sc *scope, recv *cx) (cx, error) {
 			inner.vars[params[i]] = &variable{k: kStr, slot: binds[i].slot, simple: a.simple, konst: konst}
 		case kFloat:
 			binds[i] = bind{a, c.newLocal(false)}
-			inner.vars[params[i]] = &variable{k: kFloat, slot: binds[i].slot, simple: a.simple, ref: a.ref, konst: konst}
+			v := &variable{k: kFloat, slot: binds[i].slot, simple: a.simple, ref: a.ref, konst: konst}
+			if recv == nil && !c.reassigned(params[i]) {
+				v.tok, v.init, v.from = f.params[i].t, argOf(x, params, i), sc
+			}
+			inner.vars[params[i]] = v
 		default:
 			return cx{}, errAt(a.tok, "这个参数要是数值或文字")
 		}
@@ -1605,6 +1623,16 @@ func (c *compiler) inline(f *funcS, x *callX, sc *scope, recv *cx) (cx, error) {
 		return out, nil
 	}
 	return cx{k: kVoid, f: func(m *Machine) float64 { setup(m); return math.NaN() }}, nil
+}
+
+// argOf is the expression x gives for parameter i, nil when it gives none.
+func argOf(x *callX, params []string, i int) expr {
+	for j, a := range x.args {
+		if a.name == params[i] || a.name == "" && j == i {
+			return a.x
+		}
+	}
+	return nil
 }
 
 func (c *compiler) warn(t token, format string, args ...any) {

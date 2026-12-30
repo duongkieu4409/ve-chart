@@ -133,7 +133,7 @@ function khoiTao() {
   });
   chart.setOffsetRightDistance(innerWidth > 760 ? 90 : 30);
   chart.subscribeAction('onCrosshairChange', () => veGia());
-  chart.subscribeAction('onVisibleRangeChange', () => xepLop());
+  chart.subscribeAction('onVisibleRangeChange', () => { xepLop(); chayTheoVung(); });
   chart.subscribeAction('onPaneDrag', () => xepLop());
   new ResizeObserver(() => { chart.resize(); xepLop(); }).observe($('vungChart'));
 }
@@ -193,9 +193,24 @@ const goi = (code, req, choToi = req.Bars.length > 20000 ? 180 : 40) => (hang = 
   tho.postMessage({ so, code, req });
 })));
 
+// Code có biến chart.left_visible_bar_time thì chạy lại khi kéo chart sang vùng khác.
+const theoVung = (cb) => /_visible_bar_time/.test(cb.code);
+const vungNhin = () => {
+  const d = chart?.getDataList() || [], v = chart?.getVisibleRange();
+  return d.length ? [d[Math.max(0, Math.min(d.length - 1, v.from))].timestamp, d[Math.max(0, Math.min(d.length, v.to) - 1)].timestamp] : [0, 0];
+};
+let vungCu = '';
+const chayTheoVung = dem(() => {
+  const ds = chiBao.filter(theoVung), v = S.ma + S.k + vungNhin();
+  if (!ds.length || v === vungCu) return;
+  vungCu = v;
+  ds.forEach(chay);
+}, 500);
+
 async function tinh(cb) {
   const k = khungCua(S.k), n = soHien(), dau = Math.max(0, n - S.soNen), nen = tatCa.slice(dau, n);
   const req = { Bars: nen, Ticker: S.ma, Period: k.ma, IntervalMs: k.ms, Tick: 10 ** -dp(), Inputs: cb.nhap || {}, Zone: MA[S.ma].ny ? 'America/New_York' : '', Feeds: {}, Missing: {} };
+  if (theoVung(cb)) [req.Left, req.Right] = vungNhin();
   const het = n && cuoiKy(tatCa[n - 1][0], k, S.ma), tu = nen[0]?.[0];
   for (let v = 0; v < 8; v++) {
     const kq = await goi(cb.code, req);
@@ -937,6 +952,12 @@ $('dsCode').onchange = (e) => {
   }
   veCode();
 };
+// Web đang mở ở tab khác vừa đổi danh sách code: lấy theo, để tab này không ghi đè mất code mới.
+addEventListener('storage', (e) => {
+  if (e.key !== 've-code' || !e.newValue) return;
+  cacCode = JSON.parse(e.newValue);
+  if (!$('phai').hidden && codeNay()) veCode();
+});
 $('fPine').onchange = async (e) => {
   const fs = [...e.target.files];
   e.target.value = '';

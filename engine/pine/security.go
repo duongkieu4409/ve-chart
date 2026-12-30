@@ -186,6 +186,9 @@ func (c *compiler) security(x *callX, sc *scope) (cx, error) {
 		src: c.s.src, declared: true, Version: c.s.Version}
 	cc := &compiler{s: sub, funcs: c.funcs, methods: c.methods, types: c.types, enums: c.enums, global: &scope{vars: map[string]*variable{}},
 		lazy: c.lazy, version: c.version, assigned: c.assigned, outer: sc, inOuter: map[string]bool{}}
+	if c.outer != nil {
+		cc.up = c
+	}
 	v, err := cc.value(ex, cc.global)
 	if err != nil {
 		return cx{}, err
@@ -286,7 +289,10 @@ func (c *compiler) outerName(t token) (cx, bool, error) {
 	if c.outer == nil {
 		return cx{}, false, nil
 	}
-	v := c.outer.find(t.text)
+	v, mid := c.outer.find(t.text), c.up != nil
+	for u := c.up; v == nil && u != nil; u = u.up {
+		v, mid = u.outer.find(t.text), u.up != nil
+	}
 	if v == nil {
 		return cx{}, false, nil
 	}
@@ -311,14 +317,28 @@ func (c *compiler) outerName(t token) (cx, bool, error) {
 		out.tok = t
 		return out, true, nil
 	}
-	if v.simple && (v.k == kFloat || v.k == kStr) {
+	if v.simple && !mid && (v.k == kFloat || v.k == kStr) {
 		slot := v.slot
 		if v.k == kStr {
 			return cx{k: kStr, simple: true, tok: t, s: func(m *Machine) string { return m.root().str[slot] }}, true, nil
 		}
 		return cx{k: kFloat, simple: true, tok: t, ref: v.ref, f: func(m *Machine) float64 { p := m.root(); return p.regs[slot] }}, true, nil
 	}
-	if v.init != nil && !c.inOuter[t.text] {
+	if v.init != nil && v.from != nil {
+		// A function's argument: its names are the caller's, so it is worked
+		// out in a scope of its own, where the body's cannot be taken for them.
+		outer, in, global := c.outer, c.inOuter, c.global
+		own := &scope{vars: map[string]*variable{}}
+		c.outer, c.inOuter, c.global = v.from, map[string]bool{}, own
+		fn, err := c.decl(&declS{t: v.tok, name: t.text, x: v.init}, own)
+		c.outer, c.inOuter, c.global = outer, in, global
+		if err == nil {
+			c.preRun = append(c.preRun, fn)
+			c.global.vars[t.text] = own.vars[t.text]
+			out, err := c.name(t, c.global)
+			return out, true, err
+		}
+	} else if v.init != nil && !c.inOuter[t.text] {
 		c.inOuter[t.text] = true
 		fn, err := c.decl(&declS{t: v.tok, name: t.text, x: v.init}, c.global)
 		delete(c.inOuter, t.text)
@@ -444,6 +464,20 @@ func (m *Machine) secRun(call *secCall, r *secRun, rawTF, rawSym string) *secRun
 			key = m.periodOf(tf, key)
 		}
 	}
+	whole := false // the first long bar came whole from Env.Longer
+	if from == 0 && tf != "" && m.parent == nil && m.env.Longer != nil && call.kind == secScalar {
+		if past, err := m.env.Longer(tf); err == nil {
+			first := m.periodOf(tf, bars[0].T)
+			for _, b := range past {
+				if p := m.periodOf(tf, b.T); p > first {
+					break
+				} else {
+					long, key, whole = append(long, b), p, p == first
+				}
+			}
+		}
+	}
+	taken := key
 	for i := from; i < len(bars); i++ {
 		b := bars[i]
 		k := b.T
@@ -459,6 +493,8 @@ func (m *Machine) secRun(call *secCall, r *secRun, rawTF, rawSym string) *secRun
 		if len(long) == 0 || k != key {
 			key = k
 			long = append(long, b)
+		} else if whole && k == taken {
+			// it has these bars already
 		} else {
 			l := &long[len(long)-1]
 			l.H, l.L, l.C, l.V = max(l.H, b.H), min(l.L, b.L), b.C, l.V+b.V

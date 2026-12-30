@@ -789,10 +789,27 @@ func init() {
 		}
 	}
 	series := map[string]func(m *Machine) float64{
-		"chart.bg_color":   func(m *Machine) float64 { return m.env.ChartBG },
-		"chart.fg_color":   func(m *Machine) float64 { return m.env.ChartFG },
-		"last_bar_index":   func(m *Machine) float64 { return float64(m.n - 1) },
-		"last_bar_time":    func(m *Machine) float64 { return float64(m.bars[m.n-1].T) },
+		"chart.bg_color": func(m *Machine) float64 { return m.env.ChartBG },
+		"chart.fg_color": func(m *Machine) float64 { return m.env.ChartFG },
+		"last_bar_index": func(m *Machine) float64 { return float64(m.n - 1) },
+		"last_bar_time":  func(m *Machine) float64 { return float64(m.bars[m.n-1].T) },
+		"chart.left_visible_bar_time": func(m *Machine) float64 {
+			for _, b := range m.root().bars {
+				if b.T >= m.env.ViewLeft {
+					return float64(b.T)
+				}
+			}
+			return nan
+		},
+		"chart.right_visible_bar_time": func(m *Machine) float64 {
+			bars := m.root().bars
+			for i := len(bars) - 1; i >= 0; i-- {
+				if m.env.ViewRight == 0 || bars[i].T <= m.env.ViewRight {
+					return float64(bars[i].T)
+				}
+			}
+			return nan
+		},
 		"timenow":          func(m *Machine) float64 { return float64(time.Now().UnixMilli()) },
 		"syminfo.mintick":  func(m *Machine) float64 { return m.tick() },
 		"barstate.isfirst": func(m *Machine) float64 { return boolF(m.i == 0) },

@@ -265,6 +265,13 @@ type Env struct {
 	// market's, or a shorter bar size's. ErrSecurityPending while they load;
 	// nil where there is no data source, as in pinecheck.
 	Security func(sym, tf string) ([]market.Bar, error)
+	// Longer gives the chart's market at a longer bar size, the bars before
+	// the chart's first among them, so that request.security has a history as
+	// long as TradingView's (Ve Chart). Nil or an error: the chart's bars only.
+	Longer func(tf string) ([]market.Bar, error)
+	// ViewLeft and ViewRight are the times of the first and last bars on
+	// screen, 0 for the first and the last there are.
+	ViewLeft, ViewRight int64
 }
 
 // Machine runs a script on bars and holds what it worked out.

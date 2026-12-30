@@ -79,15 +79,16 @@ func (b bars) market() []market.Bar {
 }
 
 type request struct {
-	Zone       string
-	Bars       bars
-	Ticker     string
-	Period     string // as Pine writes it
-	IntervalMs int64
-	Tick       float64
-	Inputs     map[string]float64 // by place in Inputs
-	Feeds      map[string]bars    // "SYMBOL TF", what request.security may ask for
-	Missing    map[string]bool    // feeds that could not be had
+	Zone        string
+	Bars        bars
+	Ticker      string
+	Period      string // as Pine writes it
+	IntervalMs  int64
+	Tick        float64
+	Inputs      map[string]float64 // by place in Inputs
+	Feeds       map[string]bars    // "SYMBOL TF", what request.security may ask for
+	Missing     map[string]bool    // feeds that could not be had
+	Left, Right int64              // times of the bars on screen
 }
 
 type answer struct {
@@ -180,6 +181,8 @@ func run(src string, req []byte) (out answer) {
 			}
 			return nil, pine.ErrSecurityPending
 		}}
+	env.ViewLeft, env.ViewRight = q.Left, q.Right
+	env.Longer = func(tf string) ([]market.Bar, error) { return env.Security(q.Ticker, tf) }
 	if q.Zone != "" { // ngày giao dịch bắt đầu lúc 17:00 ở múi giờ này
 		loc, err := time.LoadLocation(q.Zone)
 		if err != nil {
