@@ -770,7 +770,7 @@ function hopMa() {
     } });
     return dong(ma, `${m.ten} · ${ngay(g[0], false)} đến ${ngay(g[1], false)}`, () => { $('hopThoai').close(); doiMa(ma); }, xoa || null);
   });
-  hop('Chọn mã', [...ds, el('p', { className: 'mo', textContent: 'XAUUSD là giá vàng giao ngay, khung 1 và 3 phút có 1 tháng, khung 5 phút trở lên có 1 năm, đến 27/11/2026. Các mã còn lại có khoảng 5 tháng ở khung 1 và 3 phút, 1 năm ở khung 5 đến 30 phút. File CSV xuất từ TradingView, MT4, MT5 đều đọc được và chỉ nằm trong trình duyệt của bạn.' })], [['Đưa file nến CSV vào', () => { $('fCSV').click(); }, true]]);
+  hop('Chọn mã', [...ds, el('p', { className: 'mo', textContent: 'XAUUSD là giá vàng giao ngay, khung 1 và 3 phút có hơn 1 tháng, khung 5 phút trở lên có 1 năm, đến 02/12/2026. Các mã còn lại có khoảng 5 tháng ở khung 1 và 3 phút, 1 năm ở khung 5 đến 30 phút. File CSV xuất từ TradingView, MT4, MT5 đều đọc được và chỉ nằm trong trình duyệt của bạn.' })], [['Đưa file nến CSV vào', () => { $('fCSV').click(); }, true]]);
 }
 function hopChiBao() {
   const o = el('input', { className: 'o', placeholder: 'Tìm chỉ báo…', style: 'width:100%;margin-bottom:8px' }), ds = el('div');
@@ -818,7 +818,7 @@ function hopCaiDat() {
     el('h3', { textContent: 'Sao lưu' }), el('p', { className: 'mo', textContent: 'Hình vẽ, code và lệnh tập chỉ nằm trong trình duyệt này. Xoá dữ liệu trình duyệt là mất, nên thỉnh thoảng tải một bản về máy.' }),
     el('div', { className: 'hang' }, el('button', { className: 'nut chinh', textContent: 'Tải bản sao lưu', onclick: saoLuu }), el('button', { className: 'nut', textContent: 'Khôi phục từ file', onclick: khoiPhuc })),
     el('h3', { textContent: 'Phím tắt' }), el('p', { className: 'mo', textContent: 'Alt+T xu hướng, Alt+H ngang, Alt+V dọc, Alt+R hộp, Alt+F Fibonacci, Alt+L lệnh mua, Alt+S lệnh bán, Alt+C chữ, Alt+M thước, Delete xoá hình, Ctrl+Z hoàn tác, / mở chỉ báo, Shift+← → lùi và tới một nến khi tua.' }),
-    el('p', { className: 'mo' }, 'Dùng ', ...[['OpenBar', 'https://github.com/margbug01/OpenBar'], ['KLineChart', 'https://github.com/klinecharts/KLineChart']].flatMap(([t, h], i) => [i ? ' và ' : '', el('a', { href: h, target: '_blank', rel: 'noopener', textContent: t, style: 'color:var(--xanh)' })]), '. Nến XAUUSD dựng từ giá tick của Dukascopy, các mã khác từ kho công khai của Binance. Web này không liên quan tới TradingView.')]);
+    el('p', { className: 'mo' }, 'Dùng ', ...[['OpenBar', 'https://github.com/margbug01/OpenBar'], ['KLineChart', 'https://github.com/klinecharts/KLineChart']].flatMap(([t, h], i) => [i ? ' và ' : '', el('a', { href: h, target: '_blank', rel: 'noopener', textContent: t, style: 'color:var(--xanh)' })]), '. Nến XAUUSD dựng từ giá của Dukascopy và Exness, các mã khác từ kho công khai của Binance. Web này không liên quan tới TradingView.')]);
 }
 function taiVe(ten, noi, kieu = 'text/plain') {
   const u = URL.createObjectURL(new Blob([noi], { type: kieu }));
