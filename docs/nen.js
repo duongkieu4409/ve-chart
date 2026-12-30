@@ -22,7 +22,7 @@ export let MA = {};
 const kho = new Map();
 
 export async function moMucLuc() {
-  const r = await fetch('nen/muc-luc.json');
+  const r = await fetch('nen/muc-luc.json', { cache: 'no-cache' });
   if (!r.ok) throw new Error('Không tải được danh sách nến (' + r.status + ')');
   MA = await r.json();
   for (const [ma, f] of await tatCaRieng()) MA[ma] = f;
@@ -30,7 +30,7 @@ export async function moMucLuc() {
 
 async function docGoc(ma, goc) {
   const m = MA[ma], n = m.goc[goc].n;
-  const r = await fetch(`nen/${ma}-${goc}.bin`);
+  const r = await fetch(`nen/${ma}-${goc}.bin?v=${m.goc[goc].t0}-${n}`); // gói mới thì không lấy lại bản cũ trình duyệt đang giữ
   if (!r.ok) throw new Error('Không tải được nến ' + ma + ' (' + r.status + ')');
   let b = new Uint8Array(await r.arrayBuffer());
   if (b[0] === 0x1f && b[1] === 0x8b) {

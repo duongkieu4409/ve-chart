@@ -182,13 +182,13 @@ function moTho() {
   tho.onerror = (e) => { for (const f of cho.values()) f({ Error: 'Phần chạy Pine bị lỗi: ' + (e.message || 'không rõ'), Kind: 'run' }); cho.clear(); tho = null; };
 }
 let hang = Promise.resolve();
-const goi = (code, req) => (hang = hang.then(() => new Promise((ok) => {
+const goi = (code, req, choToi = req.Bars.length > 20000 ? 180 : 40) => (hang = hang.then(() => new Promise((ok) => {
   if (!tho) moTho();
   const so = ++soViec;
   const t = setTimeout(() => {
     tho?.terminate(); tho = null; cho.delete(so);
-    ok({ Error: 'Code chạy quá 40 giây nên đã dừng. Thử giảm số nến trong Cài đặt, hoặc xem lại vòng lặp.', Kind: 'run' });
-  }, 40000);
+    ok({ Error: `Code chạy quá ${choToi} giây nên đã dừng. Thử giảm số nến trong Cài đặt, hoặc xem lại vòng lặp.`, Kind: 'run' });
+  }, choToi * 1000);
   cho.set(so, (kq) => { clearTimeout(t); ok(kq); });
   tho.postMessage({ so, code, req });
 })));
@@ -341,7 +341,7 @@ function dongCB(cb) {
   const so = (kq?.Inputs || []).filter((i) => (i.kind === 'int' || i.kind === 'float') && !i.fixed).slice(0, 6).map((i) => +(+i.val).toFixed(4)).join(' ');
   const nut = (chu, nhan, f) => el('button', { textContent: chu, title: nhan, onclick: f });
   d.append(ten, el('span', { className: 'mo', textContent: so }));
-  if (!kq) d.append(el('span', { className: 'mo', textContent: 'đang chạy…' }));
+  if (!kq) d.append(el('span', { className: 'cho', textContent: 'đang chạy…' }));
   else if (kq.Error) d.append(el('span', { className: 'loi', textContent: 'Lỗi' + (kq.Line ? ' dòng ' + kq.Line : ''), title: kq.Error, onclick: () => moCB(cb) }));
   d.append(el('span', { className: 'so' }), el('span', { className: 'viec' }, nut(cb.an ? 'Hiện' : 'Ẩn', 'Ẩn hoặc hiện', () => anCB(cb)), kq?.Inputs?.length ? nut('Chỉnh', 'Đổi thông số', () => hopChinh(cb)) : null, nut('Code', 'Xem và sửa code', () => moCB(cb)), nut('Xoá', 'Gỡ khỏi chart', () => xoaCB(cb))));
   return d;
@@ -770,7 +770,7 @@ function hopMa() {
     } });
     return dong(ma, `${m.ten} · ${ngay(g[0], false)} đến ${ngay(g[1], false)}`, () => { $('hopThoai').close(); doiMa(ma); }, xoa || null);
   });
-  hop('Chọn mã', [...ds, el('p', { className: 'mo', textContent: 'Khung 1 và 3 phút có 90 ngày gần nhất, khung 5 đến 30 phút có khoảng 1 năm. File CSV xuất từ TradingView, MT4, MT5 đều đọc được và chỉ nằm trong trình duyệt của bạn.' })], [['Đưa file nến CSV vào', () => { $('fCSV').click(); }, true]]);
+  hop('Chọn mã', [...ds, el('p', { className: 'mo', textContent: 'Khung 1 và 3 phút có khoảng 5 tháng gần nhất, khung 5 đến 30 phút có khoảng 1 năm. File CSV xuất từ TradingView, MT4, MT5 đều đọc được và chỉ nằm trong trình duyệt của bạn.' })], [['Đưa file nến CSV vào', () => { $('fCSV').click(); }, true]]);
 }
 function hopChiBao() {
   const o = el('input', { className: 'o', placeholder: 'Tìm chỉ báo…', style: 'width:100%;margin-bottom:8px' }), ds = el('div');
@@ -813,7 +813,7 @@ function hopCaiDat() {
   const chonS = (ds, v, f) => { const s = chonO(ds, v, '', f); s.className = 'o'; return s; };
   them('Nền', chonS([['0', 'Đen'], ['1', 'Trắng']], S.sang ? '1' : '0', (v) => { S.sang = v === '1'; luuS(); giaoDien(); }));
   them('Hiện khối lượng', el('input', { type: 'checkbox', checked: S.kl, onchange: (e) => { S.kl = e.target.checked; luuS(); khoiLuong(); } }));
-  them('Số nến dùng khi chạy code', chonS([[2000, '2.000'], [5000, '5.000'], [10000, '10.000'], [20000, '20.000'], [50000, '50.000 (chậm)']], S.soNen, (v) => { S.soNen = +v; luuS(); chayHet(); }));
+  them('Số nến dùng khi chạy code', chonS([[2000, '2.000'], [5000, '5.000'], [10000, '10.000'], [20000, '20.000'], [50000, '50.000 (chậm)'], [1e6, 'Tất cả (chậm nhất)']], S.soNen, (v) => { S.soNen = +v; luuS(); chayHet(); }));
   hop('Cài đặt', [o,
     el('h3', { textContent: 'Sao lưu' }), el('p', { className: 'mo', textContent: 'Hình vẽ, code và lệnh tập chỉ nằm trong trình duyệt này. Xoá dữ liệu trình duyệt là mất, nên thỉnh thoảng tải một bản về máy.' }),
     el('div', { className: 'hang' }, el('button', { className: 'nut chinh', textContent: 'Tải bản sao lưu', onclick: saoLuu }), el('button', { className: 'nut', textContent: 'Khôi phục từ file', onclick: khoiPhuc })),
