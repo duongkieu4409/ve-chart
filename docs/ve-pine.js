@@ -116,7 +116,7 @@ export function vePine({ ctx, chart, xAxis, yAxis, bounding }, R, lech, nen, { d
     if (l.loc === 1 && b) y = Y(b.low) + 4;
     if (y != null) nhan(l.style, x, y, coChu(l.size), l.color, l.text, l.textColor || chuMacDinh);
   }
-  if (R.Result && de !== false) veLenh(R.Result);
+  if (R.Result && !R.anLenh && de !== false) veLenh(R.Result);
 
   function ke(c, x1, y1, x2, y2, mau, w = 1, s = 0) {
     c.strokeStyle = mau; c.lineWidth = w; c.setLineDash(NET(s, w));

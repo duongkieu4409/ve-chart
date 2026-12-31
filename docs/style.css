@@ -1,9 +1,9 @@
-:root{--nen:#000;--khoi:#0f0f0f;--noi:#1f1f1f;--re:#2e2e2e;--vien:#2a2a2a;--chu:#dbdbdb;--mo:#8c8c8c;--xanh:#2962ff;--tang:#089981;--giam:#f23645;--khe:#1c1c1c;color-scheme:dark}
+:root{--nen:#000;--khoi:#000;--noi:#000;--re:#242424;--vien:#2e2e2e;--chu:#dbdbdb;--mo:#8c8c8c;--xanh:#2962ff;--tang:#089981;--giam:#f23645;--khe:#2e2e2e;color-scheme:dark}
 :root.sang{--nen:#fff;--khoi:#fff;--noi:#fff;--re:#f0f3fa;--vien:#e0e3eb;--chu:#131722;--mo:#6a6d78;--khe:#e0e3eb;color-scheme:light}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden}
-body{background:var(--khe);color:var(--chu);font:14px/1.35 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;display:grid;grid-template:44px minmax(0,1fr)/52px minmax(0,1fr) auto;gap:4px;height:100dvh;font-variant-numeric:tabular-nums}
+body{background:var(--khe);color:var(--chu);font:14px/1.35 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;display:grid;grid-template:44px minmax(0,1fr)/52px minmax(0,1fr) auto;gap:1px;height:100dvh;font-variant-numeric:tabular-nums}
 header,nav,#giua,#phai{background:var(--khoi)}
 header{grid-column:1/-1;display:flex;align-items:center;gap:2px;padding:0 8px;overflow-x:auto;scrollbar-width:none}
 .hang{display:flex;gap:1px}
@@ -33,6 +33,10 @@ nav{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;
 nav hr{width:30px;border:0;border-top:1px solid var(--vien);margin:4px 0}
 .bang{position:fixed;z-index:30;background:var(--noi);border:1px solid var(--vien);border-radius:8px;box-shadow:0 6px 24px #0008;padding:6px;min-width:220px}
 .bang button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;border-radius:6px;padding:3px 10px 3px 6px;cursor:pointer;text-align:left}
+.bang hr{border:0;border-top:1px solid var(--vien);margin:5px 0}
+.bang button{min-height:32px;padding-left:10px}
+.bang button:has(svg){padding-left:6px}
+.bang button:disabled{opacity:.35;cursor:default;background:none}
 .bang button:hover{background:var(--re)}
 .bang button.bat{color:var(--xanh)}
 .bang kbd{margin-left:auto;color:var(--mo);font:12px/1 inherit}
@@ -51,7 +55,13 @@ nav hr{width:30px;border:0;border-top:1px solid var(--vien);margin:4px 0}
 .cb:hover .viec,.cb:focus-within .viec{display:flex}
 .cb.an b,.cb.an .so{opacity:.45}
 .cb b{font-weight:500;cursor:pointer}
-.viec button{border:0;background:transparent;border-radius:4px;padding:2px 6px;cursor:pointer;font-size:12px;color:var(--mo)}
+.viec button{border:0;background:transparent;border-radius:4px;padding:0;width:24px;height:22px;display:grid;place-items:center;cursor:pointer;color:var(--chu)}
+.viec svg{width:18px;height:18px}
+.cb .so{display:flex;flex-wrap:wrap;gap:0 2px}
+.cb .so button{border:0;background:none;padding:0 3px;border-radius:3px;cursor:pointer;min-height:20px}
+.cb .so button:hover{background:var(--vien)}
+.cb .so button:empty{display:none}
+.cb .so .tat{color:var(--mo)}
 .viec button:hover{background:var(--vien);color:var(--chu)}
 .loi{color:var(--giam);cursor:pointer}
 .the{position:absolute;font-size:11px;color:#fff;padding:2px 4px;border-radius:2px;transform:translateY(-50%);white-space:nowrap}
@@ -71,7 +81,7 @@ footer{display:flex;align-items:center;gap:2px;height:38px;padding:0 8px;border-
 footer .nut{height:30px}
 #phamVi{margin-left:8px;white-space:nowrap}
 
-#ketQua{height:270px;border-top:4px solid var(--khe);display:flex;flex-direction:column;min-height:0;flex:none}
+#ketQua{height:270px;border-top:1px solid var(--khe);display:flex;flex-direction:column;min-height:0;flex:none}
 .the-tab{display:flex;align-items:center;gap:2px;padding:4px 8px;border-bottom:1px solid var(--vien);flex:none;overflow-x:auto}
 .than{flex:1;overflow:auto;padding:10px 14px}
 .so-lieu{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px 20px;margin-bottom:10px}
@@ -105,7 +115,18 @@ footer .nut{height:30px}
 #nhatKy button{border:0;background:none;color:var(--giam);text-align:left;padding:0;cursor:pointer;text-decoration:underline}
 
 dialog{border:1px solid var(--vien);border-radius:10px;background:var(--noi);color:var(--chu);padding:0;width:min(560px,94vw);max-height:84dvh;box-shadow:0 12px 48px #000a}
-dialog::backdrop{background:#0007}
+dialog::backdrop{background:transparent}
+dialog h2{cursor:move;touch-action:none;user-select:none}
+.tabHop{display:flex;gap:18px;border-bottom:1px solid var(--vien);margin-bottom:12px}
+.tabHop button{border:0;background:none;padding:8px 0;cursor:pointer;color:var(--mo);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabHop button.bat{color:var(--chu);border-color:var(--chu);font-weight:600}
+.dsKieu>div{display:flex;align-items:center;gap:10px;min-height:38px}
+.dsKieu label{flex:1;cursor:pointer;padding:8px 0}
+.dsKieu .tat label{color:var(--mo)}
+:is(.dsKieu,.chonXoa) input[type=checkbox]{width:18px;height:18px;accent-color:var(--xanh);flex:none}
+.dsKieu input[type=color]{width:38px;height:28px;padding:2px;background:var(--re);border:0;border-radius:5px;cursor:pointer}
+.dsKieu>.nut{margin-top:8px;background:var(--re)}
+.chonXoa h3{font-size:12px;color:var(--mo);font-weight:500;margin:10px 0 2px}
 dialog[open]{display:flex;flex-direction:column}
 dialog h2{font-size:18px;margin:0;padding:14px 18px;display:flex;align-items:center;justify-content:space-between}
 dialog .than{padding:4px 18px 16px}
@@ -120,14 +141,16 @@ dialog .chanHop{display:flex;justify-content:flex-end;gap:8px;padding:10px 18px;
 .nhomO input[type=color]{padding:2px;width:56px}
 .o:focus{border-color:var(--xanh);outline:0}
 #bao{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);background:var(--noi);border:1px solid var(--vien);border-radius:8px;padding:9px 16px;box-shadow:0 4px 20px #0008;opacity:0;pointer-events:none;transition:opacity .15s;max-width:90vw;z-index:50}
-#bao.hien{opacity:1}
+#bao.hien{opacity:1;pointer-events:auto}
+#bao .nut{height:26px;margin-left:10px;color:var(--xanh);font-weight:600}
 
 @media (max-width:760px){
-  body{grid-template-columns:42px minmax(0,1fr);gap:2px}
+  body{grid-template-columns:42px minmax(0,1fr);gap:1px}
   #phai{position:fixed;inset:0;width:100%;z-index:20;padding-bottom:env(safe-area-inset-bottom)}
   #keoPhai{display:none}
   #soan{font-size:16px;line-height:22px}
   header .nut span,#nutDenNgay span,#phamVi{display:none}
+  .cu>.mui{height:36px;width:14px}
   .cu>button{width:34px;height:36px}
   .cb .viec{display:flex}
   .cb .so,.cb>.mo{display:none}
