@@ -33,7 +33,7 @@ function bao(s, nut, f) {
 }
 
 const S = {
-  ma: 'XAUUSD', k: '15', kieu: 'candle_solid', sang: false, mui: 'Asia/Ho_Chi_Minh', log: false, soNen: 5000, kl: true, luoi: true,
+  ma: 'XAUUSD', k: '15', kieu: 'candle_solid', sang: false, mui: 'Asia/Ho_Chi_Minh', log: false, soNen: 5000, kl: true, keNen: false,
   cham: 'normal', giu: false, code: null, moCode: false, ...doc('dat', {}),
 };
 const luuS = () => luu('dat', S);
@@ -59,7 +59,7 @@ const mauNen = () => {
   const nhan = { backgroundColor: s ? '#131722' : '#363a45', borderColor: 'transparent', color: '#fff', size: 12, family: FONT, borderRadius: 2 };
   const ch = { line: { style: 'dashed', color: s ? '#9598a1' : '#758696', dashedValue: [4, 4] }, text: nhan };
   return {
-    grid: { show: S.luoi, horizontal: { color: luoi, style: 'solid' }, vertical: { color: luoi, style: 'solid' } },
+    grid: { show: S.keNen, horizontal: { color: luoi, style: 'solid' }, vertical: { color: luoi, style: 'solid' } },
     candle: {
       type: S.kieu === 'candle_stroke' ? 'candle_up_stroke' : S.kieu,
       bar: toNen({ upColor: T, downColor: G, noChangeColor: T, upBorderColor: T, downBorderColor: G, noChangeBorderColor: T, upWickColor: T, downWickColor: G, noChangeWickColor: T, compareRule: 'current_open' }),
@@ -962,7 +962,7 @@ function hopCaiDat() {
   const chonS = (ds, v, f) => { const s = chonO(ds, v, '', f); s.className = 'o'; return s; };
   them('Nền', chonS([['0', 'Đen'], ['1', 'Trắng']], S.sang ? '1' : '0', (v) => { S.sang = v === '1'; luuS(); giaoDien(); }));
   them('Hiện khối lượng', el('input', { type: 'checkbox', checked: S.kl, onchange: (e) => { S.kl = e.target.checked; luuS(); khoiLuong(); } }));
-  them('Hiện lưới', el('input', { type: 'checkbox', checked: S.luoi, onchange: (e) => { S.luoi = e.target.checked; luuS(); chart.setStyles(mauNen()); } }));
+  them('Hiện đường kẻ nền', el('input', { type: 'checkbox', checked: S.keNen, onchange: (e) => { S.keNen = e.target.checked; luuS(); chart.setStyles(mauNen()); } }));
   them('Số nến dùng khi chạy code', chonS([[2000, '2.000'], [5000, '5.000'], [10000, '10.000'], [20000, '20.000'], [50000, '50.000 (chậm)'], [1e6, 'Tất cả (chậm nhất)']], S.soNen, (v) => { S.soNen = +v; luuS(); chayHet(); }));
   hop('Cài đặt', [o,
     el('h3', { textContent: 'Sao lưu' }), el('p', { className: 'mo', textContent: 'Hình vẽ, code và lệnh tập chỉ nằm trong trình duyệt này. Xoá dữ liệu trình duyệt là mất, nên thỉnh thoảng tải một bản về máy.' }),
