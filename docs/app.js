@@ -13,6 +13,7 @@ const el = (tag, p = {}, ...con) => {
   return e;
 };
 const id = () => Math.random().toString(36).slice(2, 10);
+const nhip = (f, ms) => { let t; return () => { t ??= setTimeout(() => { t = null; f(); }, ms); }; }; // chạy đều trong lúc kéo
 const dem = (f, ms) => { let t; return () => { clearTimeout(t); t = setTimeout(f, ms); }; };
 
 // ---- Lưu trong trình duyệt ----
@@ -134,7 +135,7 @@ function khoiTao() {
   });
   chart.setOffsetRightDistance(innerWidth > 760 ? 90 : 30);
   chart.subscribeAction('onCrosshairChange', () => veGia());
-  chart.subscribeAction('onVisibleRangeChange', () => { xepLop(); chayTheoVung(); });
+  chart.subscribeAction('onVisibleRangeChange', () => { xepLop(); chayDoanMoi(); chayTheoVung(); });
   chart.subscribeAction('onPaneDrag', () => xepLop());
   new ResizeObserver(() => { chart.resize(); xepLop(); }).observe($('vungChart'));
 }
@@ -200,6 +201,28 @@ const vungNhin = () => {
   const d = chart?.getDataList() || [], v = chart?.getVisibleRange();
   return d.length ? [d[Math.max(0, Math.min(d.length - 1, v.from))].timestamp, d[Math.max(0, Math.min(d.length, v.to) - 1)].timestamp] : [0, 0];
 };
+// Chỉ báo tính trên một đoạn nến bao quanh chỗ đang xem, có thêm nến phía trước để EMA dài kịp đúng.
+// Đang xem gần nến mới nhất thì dùng đúng số nến trong Cài đặt. Chiến lược luôn tính tới nến mới nhất.
+const NEN_DEM = 1000;
+const laChienLuoc = (cb) => /^\s*strategy\s*\(/m.test(cb.code);
+const canNenCuoi = (cb) => /barstate\.islast|last_bar_(index|time)/.test(cb.code);
+function doanTinh(cb) {
+  const n = soHien(), moi = Math.max(0, n - S.soNen), v = chart?.getVisibleRange();
+  if (laChienLuoc(cb) || !v || v.to <= v.from || v.from >= n || !moi || v.from >= moi + NEN_DEM) return [moi, n];
+  const dau = Math.max(0, v.from - Math.max(2 * NEN_DEM, S.soNen >> 1));
+  let cuoi = Math.min(n, v.to + NEN_DEM);
+  if (canNenCuoi(cb) && n - dau <= 20000) cuoi = n;
+  return [Math.min(dau, cuoi), cuoi];
+}
+// Đoạn đã tính còn phủ được chỗ đang xem không.
+function conPhu(cb, r) {
+  const n = soHien(), v = chart.getVisibleRange();
+  if (laChienLuoc(cb) || v.to <= v.from) return true;
+  return (!r.lech || v.from >= r.lech + NEN_DEM) && (r.het >= n || v.to + NEN_DEM / 4 <= r.het);
+}
+const chayDoanMoi = nhip(() => {
+  for (const cb of chiBao) { const r = R.get(cb.id); if (!cb.an && r?.kq && !r.dang && !conPhu(cb, r)) chay(cb); }
+}, 150);
 let vungCu = '';
 const chayTheoVung = dem(() => {
   const ds = chiBao.filter((cb) => !cb.an && theoVung(cb)), v = S.ma + S.k + vungNhin();
@@ -209,14 +232,14 @@ const chayTheoVung = dem(() => {
 }, 500);
 
 async function tinh(cb) {
-  const k = khungCua(S.k), n = soHien(), dau = Math.max(0, n - S.soNen), nen = tatCa.slice(dau, n);
+  const k = khungCua(S.k), [dau, n] = doanTinh(cb), nen = tatCa.slice(dau, n);
   const req = { Bars: nen, Ticker: S.ma, Period: k.ma, IntervalMs: k.ms, Tick: 10 ** -dp(), Inputs: cb.nhap || {}, Zone: MA[S.ma].ny ? 'America/New_York' : '', Feeds: {}, Missing: {} };
   if (theoVung(cb)) [req.Left, req.Right] = vungNhin();
   const het = n && cuoiKy(tatCa[n - 1][0], k, S.ma), tu = nen[0]?.[0];
   for (let v = 0; v < 8; v++) {
     const kq = await goi(cb.code, req);
     kq.Error = kq.Error?.replace(/^OpenBar does not know the function (.+)$/, 'Web chưa hỗ trợ hàm $1').replace(/OpenBar/g, 'Web');
-    if (!kq.Need?.length) return { kq, lech: dau, t0: tu };
+    if (!kq.Need?.length) return { kq, lech: dau, het: n, t0: tu };
     for (const f of kq.Need) {
       const [ma, tf] = [f.slice(0, f.lastIndexOf(' ')), f.slice(f.lastIndexOf(' ') + 1)];
       const kk = khungCua(tf.replace(/^1(?=[DWM]$)/, '')), m = MA[ma] ? ma : /XAU/.test(ma) ? 'XAUUSD' : /BTC/.test(ma) ? 'BTCUSDT' : /ETH/.test(ma) ? 'ETHUSDT' : '';
@@ -227,7 +250,7 @@ async function tinh(cb) {
       } catch { req.Missing[f] = true; }
     }
   }
-  return { kq: { Error: 'Code xin quá nhiều loại nến khác nhau.', Kind: 'run' }, lech: dau, t0: tu };
+  return { kq: { Error: 'Code xin quá nhiều loại nến khác nhau.', Kind: 'run' }, lech: dau, het: n, t0: tu };
 }
 
 async function chay(cb) { // chạy một chỉ báo; nếu có yêu cầu mới trong lúc chạy thì chạy lại lần cuối
@@ -250,7 +273,7 @@ async function chay(cb) { // chạy một chỉ báo; nếu có yêu cầu mới
       }
       gan(cb, r);
     } while (r.lai && R.has(cb.id));
-  })().finally(() => { r.dang = null; });
+  })().finally(() => { r.dang = null; chayDoanMoi(); });
   return r.dang;
 }
 // Chỉ báo đang ẩn thì không tính, lúc hiện lại mới chạy.
@@ -331,7 +354,7 @@ function anCB(cb) {
   luuCB();
   for (const i of [cb.id, cb.id + '_de']) chart.overrideIndicator({ id: i, visible: !cb.an });
   const r = R.get(cb.id);
-  if (!cb.an && (!r?.kq || r.cu)) chay(cb);
+  if (!cb.an && (!r?.kq || r.cu || !conPhu(cb, r))) chay(cb);
   chart.setStyles(mauNen());
   xepLop();
 }
@@ -433,7 +456,7 @@ function veGia() {
     if (!s || !r?.kq?.Plots) continue;
     s.replaceChildren(...r.kq.Plots.filter((p) => !(p._goc || p).hidden).slice(0, 8).map((p) => {
       const tat = p.hidden, ten = p._khoa.slice(6);
-      const j = i - r.lech - p.off, v = p.vals[j], c = (p.cols ? p.cols[j] : p.color) || '';
+      const j = (i < r.het ? i : Math.min(r.het, chart.getVisibleRange().to) - 1) - r.lech - p.off, v = p.vals[j], c = (p.cols ? p.cols[j] : p.color) || '';
       const x = el('button', { className: tat ? 'tat' : '', textContent: tat ? '∅' : v == null ? '' : viet(v, r.kq.Precision >= 0 ? r.kq.Precision : dp()), title: (tat ? 'Hiện ' : 'Ẩn ') + ten, 'aria-label': (tat ? 'Hiện ' : 'Ẩn ') + ten, onclick: () => doiKieu(cb, p._khoa, { an: !tat }) });
       if (c && !tat) x.style.color = c.slice(0, 7);
       return x;
@@ -963,7 +986,7 @@ function hopCaiDat() {
   them('Nền', chonS([['0', 'Đen'], ['1', 'Trắng']], S.sang ? '1' : '0', (v) => { S.sang = v === '1'; luuS(); giaoDien(); }));
   them('Hiện khối lượng', el('input', { type: 'checkbox', checked: S.kl, onchange: (e) => { S.kl = e.target.checked; luuS(); khoiLuong(); } }));
   them('Hiện đường kẻ nền', el('input', { type: 'checkbox', checked: S.keNen, onchange: (e) => { S.keNen = e.target.checked; luuS(); chart.setStyles(mauNen()); } }));
-  them('Số nến dùng khi chạy code', chonS([[2000, '2.000'], [5000, '5.000'], [10000, '10.000'], [20000, '20.000'], [50000, '50.000 (chậm)'], [1e6, 'Tất cả (chậm nhất)']], S.soNen, (v) => { S.soNen = +v; luuS(); chayHet(); }));
+  them('Số nến mới nhất dùng khi chạy code', chonS([[2000, '2.000'], [5000, '5.000'], [10000, '10.000'], [20000, '20.000'], [50000, '50.000 (chậm)'], [1e6, 'Tất cả (chậm nhất)']], S.soNen, (v) => { S.soNen = +v; luuS(); chayHet(); }));
   hop('Cài đặt', [o,
     el('h3', { textContent: 'Sao lưu' }), el('p', { className: 'mo', textContent: 'Hình vẽ, code và lệnh tập chỉ nằm trong trình duyệt này. Xoá dữ liệu trình duyệt là mất, nên thỉnh thoảng tải một bản về máy.' }),
     el('div', { className: 'hang' }, el('button', { className: 'nut chinh', textContent: 'Tải bản sao lưu', onclick: saoLuu }), el('button', { className: 'nut', textContent: 'Khôi phục từ file', onclick: khoiPhuc })),
